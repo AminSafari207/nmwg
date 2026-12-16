@@ -6,18 +6,36 @@ I usually have multiple WireGuard configs in different directories. I want to im
 
 `nmwg` handles file selection and batch operations. NetworkManager handles the connections.
 
-## Installation
+## Install or update
 
-Requires Linux, Node.js 22.13 or later and a running NetworkManager with WireGuard support. Make sure `nmcli` is available on your PATH and your account can manage connections.
+From the repository root, run the following as your regular user.
 
 ```bash
-npm ci
-npm run build
-install -Dm755 dist/nmwg.js "$HOME/.local/bin/nmwg"
+./install.sh
 nmwg --version
 ```
 
-Add `$HOME/.local/bin` to your PATH if needed. Commander.js is bundled in the executable. You can also run `./dist/nmwg.js` directly.
+The installer builds from the current checkout, runs the tests and verifies the executable against NetworkManager before replacing `~/.local/bin/nmwg`. It prints a PATH instruction if necessary. Set `NMWG_BIN_DIR` to an absolute directory to install elsewhere.
+
+To update an existing checkout with a tracking branch, run
+
+```bash
+git pull --ff-only
+./install.sh
+```
+
+A fresh clone works the same way. The installer leaves your Git branch alone and skips replacement when the executable is identical.
+
+### Requirements
+
+- Linux with NetworkManager running and `nmcli` on PATH
+- Node.js 22.13 or newer and npm
+- GJS and the NetworkManager introspection bindings for WireGuard import
+- Permission to manage NetworkManager connections
+
+On Fedora the runtime packages include `NetworkManager`, `NetworkManager-libnm` and `gjs`. On Debian and Ubuntu look for `network-manager`, `gir1.2-nm-1.0` and `gjs`. Install Node.js and npm separately if needed.
+
+For a local build run `npm ci && npm run build`. The output is one minified executable at `dist/nmwg.js`. Commander and the GJS helper are bundled. The executable runs without the checkout or node_modules.
 
 ## Import
 
@@ -34,13 +52,9 @@ Put files and directories before `-p`. The prefixes filter filenames across all 
 
 Autoconnect is disabled by default. I don't want every imported tunnel to compete for a connection at startup. Use separate commands for groups that need different settings.
 
-**Import and autoconnect are two separate nmcli operations.** A profile can become active before the setting is applied. Disabling autoconnect leaves an already active tunnel running. If the second operation fails, check the UUID in the error before importing again.
+Import saves the profile without activating it. Even with `--autoconnect`, NetworkManager blocks the initial automatic connection and stores the preference for later. To activate it manually, use `nmcli connection up uuid "$uuid"` with the UUID shown after import.
 
-```bash
-nmcli connection modify uuid "$uuid" connection.autoconnect no
-```
-
-Replace `$uuid` with the reported UUID. Reimporting a file can create another profile.
+Importing the same file again can create another profile. Check `nmwg list` before retrying an unconfirmed import.
 
 ## List
 
@@ -50,13 +64,35 @@ nmwg list --active
 nmwg list -a
 ```
 
-Prints one WireGuard connection name per line. An empty list produces no output.
+The UUID identifies a specific saved profile. AUTO shows its autoconnect preference. Use `--active` to see which tunnels are running.
+
+```text
+UUID                                  AUTO  NAME
+6ef0b044-b76f-47ce-91e6-39b12de73970  no    home
+5574d0f9-90f4-4eb6-a3f1-fc896941baac  yes   home
+```
+
+## Autoconnect
+
+```bash
+nmwg autoconnect enable home
+nmwg autoconnect disable --id 6ef0b044-b76f-47ce-91e6-39b12de73970
+nmwg autoconnect enable -p de- nl-
+nmwg autoconnect disable --all
+```
+
+This changes the saved preference. Enabling it can let NetworkManager connect an eligible profile. Disabling it leaves an active tunnel running.
+
+## Selecting profiles
+
+Both `autoconnect` and `delete` accept exact names or full UUIDs. A name selects every WireGuard profile with that name. Use `-i` or `--id` with one or more full UUIDs to select specific profiles. Use this option on its own. A positional UUID is always interpreted as a UUID.
 
 ## Delete
 
 **Deletion takes effect immediately and can disconnect an active tunnel.** Check `nmwg list` first. The original config files stay on disk.
 
 ```bash
+nmwg delete --id 6ef0b044-b76f-47ce-91e6-39b12de73970
 nmwg delete home office
 nmwg delete -p de- nl-
 nmwg delete --all
