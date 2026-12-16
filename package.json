@@ -11,7 +11,7 @@
   },
   "scripts": {
     "check": "tsc --noEmit",
-    "build": "npm run check && esbuild src/index.ts --bundle --platform=node --target=node22 --outfile=dist/nmwg.js && chmod +x dist/nmwg.js",
+    "build": "npm run check && node --experimental-strip-types scripts/build.mts",
     "test": "npm run build && node --experimental-strip-types --test tests/*.test.mts"
   },
   "dependencies": {

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { Command } from 'commander'
+import { version } from '../package.json'
 import { deleteConnections } from './features/delete/deleteConnections'
 import { importConfigs } from './features/import/importConfigs'
-import { version } from '../package.json'
 import { listConnections } from './features/list/listConnections'
 import { logger } from './shared/logger'
 
