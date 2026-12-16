@@ -37,6 +37,22 @@ On Fedora the runtime packages include `NetworkManager`, `NetworkManager-libnm` 
 
 For a local build run `npm ci && npm run build`. The output is one minified executable at `dist/nmwg.js`. Commander and the GJS helper are bundled. The executable runs without the checkout or node_modules.
 
+## Uninstall
+
+Run the uninstall script from the repository root.
+
+```bash
+./uninstall.sh
+```
+
+This removes only `~/.local/bin/nmwg`. Your WireGuard profiles, config files and local checkout stay intact.
+
+If you installed into a custom directory, use the same absolute path for `NMWG_BIN_DIR`.
+
+```bash
+NMWG_BIN_DIR="$HOME/bin" ./uninstall.sh
+```
+
 ## Import
 
 ```bash
