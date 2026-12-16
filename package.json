@@ -1,0 +1,25 @@
+{
+  "name": "nmwg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Manage WireGuard connections using NetworkManager.",
+  "bin": {
+    "nmwg": "dist/nmwg.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "build": "npm run check && esbuild src/index.ts --bundle --platform=node --target=node22 --outfile=dist/nmwg.js && chmod +x dist/nmwg.js",
+    "test": "npm run build && node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "commander": "^14.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.27.7",
+    "typescript": "^5.9.3"
+  }
+}
