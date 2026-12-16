@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -149,4 +150,32 @@ test('autoconnect changes only selected profiles and skips unchanged values', t 
     ['0', 'connection.autoconnect', 'yes'],
     ['4', 'connection.autoconnect', 'yes'],
   ])
+})
+
+test('libnm serializes the preference and blocks activation in the same request', t => {
+  const { run, cwd } = setup(t)
+  assert.equal(run('import', 'home.conf').status, 0)
+  const helper = readFileSync(join(cwd, 'helper.js'), 'utf8')
+  const file = join(cwd, 'test.conf')
+  const key = () => randomBytes(32).toString('base64')
+  writeFileSync(file, `[Interface]\nPrivateKey = ${key()}\nAddress = 10.1.1.1/32\n[Peer]\nPublicKey = ${key()}\nAllowedIPs = 10.1.1.2/32\n`, { mode: 0o600 })
+
+  // Use the real WireGuard parser but intercept the outgoing D-Bus request.
+  const intercept = `
+    imports.gi.Gio.bus_get_sync = () => ({
+      call_sync(service, path, iface, method, parameters) {
+        const [settings, flags] = parameters.recursiveUnpack()
+        print(JSON.stringify([method, flags, settings.connection.autoconnect ?? true,
+          !!settings.wireguard['private-key'], settings.wireguard.peers.length]))
+      }
+    });
+  `
+  for (const value of ['yes', 'no']) {
+    const result = spawnSync('gjs', ['-c', intercept + helper, file, value], {
+      encoding: 'utf8',
+      env: { ...process.env, DBUS_SYSTEM_BUS_ADDRESS: 'unix:path=/dev/null', GIO_USE_VFS: 'local' },
+    })
+    assert.equal(result.status, 0, 'Unable to run the bundled libnm helper')
+    assert.deepEqual(JSON.parse(result.stdout.split('\n')[0]!), ['AddConnection2', 33, value === 'yes', true, 1])
+  }
 })

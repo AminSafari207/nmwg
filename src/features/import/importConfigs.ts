@@ -4,7 +4,6 @@ import { findConfigs } from './findConfigs'
 import { saveProfile } from './saveProfile'
 import type { ImportOptions } from './types'
 
-
 export const importConfigs = (paths: string[], { prefix, autoconnect = false }: ImportOptions) => {
   validatePrefixes(prefix)
   const files = findConfigs(paths, prefix)

@@ -2,6 +2,7 @@
 import { appendFileSync } from 'node:fs'
 
 const helper = process.argv[1]?.endsWith('/gjs')
+if (helper) appendFileSync('helper.js', process.argv[3]!)
 const args = helper ? ['libnm', 'import', ...process.argv.slice(4)] : process.argv.slice(6)
 appendFileSync('calls', JSON.stringify(args) + '\n')
 
