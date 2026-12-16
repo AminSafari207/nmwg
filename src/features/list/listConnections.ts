@@ -1,0 +1,12 @@
+import { getConnections } from '../../shared/network-manager/getConnections'
+import { logger } from '../../shared/logger'
+import type { ListOptions } from './types'
+
+export const listConnections = ({ active }: ListOptions) => {
+  const connections = getConnections(active)
+  logger.debug(`Found ${connections.length} WireGuard connection(s).`)
+
+  for (const { name } of connections) {
+    console.log(/[\x00-\x1f\x7f]/.test(name) ? JSON.stringify(name) : name)
+  }
+}
